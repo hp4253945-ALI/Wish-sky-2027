@@ -1,0 +1,719 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wish Sky 2027</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+:root {
+    box-sizing: border-box;
+    color-scheme: dark;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    background: #120c33;
+    color: #fff6e0;
+    font: 16px/1.4 Fredoka, system-ui, sans-serif;
+    text-align: center;
+    overflow: hidden;
+}
+
+canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+main {
+    position: relative;
+    height: 100%;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+}
+
+h1 {
+    margin: 0;
+    font-size: 2rem;
+}
+
+header p {
+    margin: .2rem;
+}
+
+#time {
+    display: flex;
+    gap: .5rem;
+    justify-content: center;
+    margin-top: .8rem;
+}
+
+#time div {
+    width: 4.2rem;
+    padding: .7rem 0 .5rem;
+    border-radius: 1.4rem;
+    background: linear-gradient(
+        135deg,
+        rgba(255,255,255,.28),
+        rgba(255,255,255,.05),
+        rgba(255,255,255,.14)
+    );
+    border: 1px solid rgba(255,255,255,.35);
+    box-shadow: 0 8px 24px rgba(0,0,0,.35);
+    backdrop-filter: blur(8px);
+    font-size: .8rem;
+}
+
+#time b {
+    display: block;
+    font-size: 1.6rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.glass {
+    display: block;
+    width: 100%;
+    font-size: clamp(2.8rem, 14vw, 4.8rem);
+    font-weight: 600;
+    line-height: 1.15;
+    padding: .1em 0;
+    color: transparent;
+    background: linear-gradient(
+        160deg,
+        #fff 8%,
+        #aad7ff 35%,
+        #ffffff30 52%,
+        #ffaacb 72%,
+        #fff 95%
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-stroke: 1.5px rgba(255,255,255,.85);
+    filter: drop-shadow(0 0 14px #96beff88);
+}
+
+#gift {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    width: 100%;
+    border: 0;
+    border-radius: 0;
+    background: #120c33;
+    color: #fff6e0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    z-index: 2;
+    font: inherit;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+#gift[hidden] {
+    display: none;
+}
+
+#gift i {
+    position: relative;
+    width: 9rem;
+    height: 7rem;
+    background: linear-gradient(
+        90deg,
+        #e5446d 42%,
+        #ffc94d 42% 58%,
+        #e5446d 58%
+    );
+    border-radius: .5rem;
+    animation: wiggle 1.6s infinite;
+}
+
+#gift i::before {
+    content: "";
+    position: absolute;
+    left: -.6rem;
+    right: -.6rem;
+    top: -1.6rem;
+    height: 1.8rem;
+    background: linear-gradient(
+        90deg,
+        #ff6b8f 43%,
+        #ffd97a 43% 57%,
+        #ff6b8f 57%
+    );
+    border-radius: .4rem;
+}
+
+@keyframes wiggle {
+    0%, 60%, 100% { transform: rotate(0); }
+    70% { transform: rotate(-6deg); }
+    85% { transform: rotate(6deg); }
+}
+
+#signature {
+    position: fixed;
+    bottom: 13%;
+    left: 0;
+    width: 100%;
+    font-size: clamp(2rem, 8vw, 3.5rem);
+    font-weight: 600;
+    color: #ffc94d;
+    text-shadow: 0 0 20px #ffc94d;
+    opacity: 0;
+    transition: opacity 2s;
+    pointer-events: none;
+    z-index: 1;
+}
+
+#signature.show {
+    opacity: 1;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="c"></canvas>
+
+<main>
+    <header>
+        <h1>Wish Sky 2027</h1>
+        <div id="time"></div>
+    </header>
+</main>
+
+<div id="signature">— From Hardik</div>
+
+<button id="gift">
+    <i></i>
+    <span>Tap to open your gift 🎁</span>
+</button>
+
+<script>
+
+// ==========================================
+// YOUR NEW YEAR MESSAGES
+// ==========================================
+
+const SECRET =
+"I have wished all my friends and family a Happy New Year! 🎉✨";
+
+const MESSAGES = [
+    "Wishing everyone happiness and good health 😊",
+
+    "May this year bring success and new opportunities ✨",
+
+    "Happy New Year to all my friends and family 🎉",
+
+    "May your days be filled with peace and laughter 🌟",
+
+    "Wishing you all a wonderful year ahead 🥳",
+
+    "Cheers to new beginnings and beautiful memories 🥂"
+];
+
+const SIGNATURE = "— From Hardik";
+
+const TARGET = new Date(2027, 0, 1).getTime();
+
+const $ = id => document.getElementById(id);
+
+const c = $("c");
+const x = c.getContext("2d");
+
+let W, H;
+let sparks = [];
+let rockets = [];
+let parts = [];
+let art;
+
+let audio, noise;
+let shape = 0;
+let started = false;
+let celebrationStarted = false;
+
+let messageIndex = 0;
+let messageTimer = null;
+
+let messages = [];
+
+// ==========================================
+// CANVAS SIZE
+// ==========================================
+
+function size() {
+    W = c.width = innerWidth;
+    H = c.height = innerHeight;
+}
+
+size();
+onresize = size;
+
+// ==========================================
+// STARS
+// ==========================================
+
+const stars = Array.from(
+    { length: 90 },
+    () => [
+        Math.random(),
+        Math.random(),
+        Math.random() * 1.5 + .5
+    ]
+);
+
+const pick = () =>
+    ["#ffc94d", "#ff7aa8", "#6fe3c1", "#8fb4ff"][
+        Math.random() * 4 | 0
+    ];
+
+// ==========================================
+// AUDIO
+// ==========================================
+
+function unlock() {
+    try {
+        audio = audio ||
+            new (window.AudioContext || window.webkitAudioContext)();
+
+        audio.resume();
+
+        if (!noise) {
+            const n = audio.sampleRate * .7;
+
+            noise = audio.createBuffer(
+                1,
+                n,
+                audio.sampleRate
+            );
+
+            const d = noise.getChannelData(0);
+
+            for (let i = 0; i < n; i++) {
+                d[i] = (Math.random() * 2 - 1) *
+                    Math.pow(1 - i / n, 3);
+            }
+        }
+    } catch (e) {}
+}
+
+function sound() {
+    if (!audio || audio.state !== "running" || document.hidden)
+        return;
+
+    const s = audio.createBufferSource();
+    const f = audio.createBiquadFilter();
+
+    f.type = "lowpass";
+    f.frequency.value = 600 + Math.random() * 1400;
+
+    s.buffer = noise;
+    s.connect(f).connect(audio.destination);
+    s.start();
+}
+
+addEventListener("pointerdown", unlock);
+addEventListener("keydown", unlock);
+
+// ==========================================
+// FIREWORKS
+// ==========================================
+
+function boom(px, py) {
+    sound();
+
+    const col = pick();
+    const kind = shape++ % 3;
+
+    for (let i = 0; i < 70; i++) {
+        const k = i / 70 * Math.PI * 2;
+
+        let vx, vy;
+
+        if (kind === 1) {
+            vx = Math.pow(Math.sin(k), 3) * 5;
+
+            vy = -(
+                13 * Math.cos(k)
+                - 5 * Math.cos(2 * k)
+                - 2 * Math.cos(3 * k)
+                - Math.cos(4 * k)
+            ) * .31;
+
+        } else {
+            const v = Math.random() * 5 + 1;
+            const a = Math.random() * 7;
+
+            vx = Math.cos(a) * v;
+            vy = Math.sin(a) * v;
+        }
+
+        sparks.push({
+            x: px,
+            y: py,
+            vx,
+            vy,
+            a: 1,
+            col
+        });
+    }
+}
+
+c.onclick = ev => boom(ev.clientX, ev.clientY);
+
+// ==========================================
+// TEXT FIREWORKS
+// ==========================================
+
+function words(text) {
+    const o = document.createElement("canvas");
+
+    o.width = W;
+    o.height = H;
+
+    const g = o.getContext("2d");
+
+    g.font = "600 46px Fredoka,system-ui";
+    g.textAlign = "center";
+
+    const lines = [""];
+    const words = text.split(" ");
+
+    for (const word of words) {
+        const next = (lines.at(-1) + " " + word).trim();
+
+        if (g.measureText(next).width > W - 30 &&
+            lines.at(-1)) {
+            lines.push(word);
+        } else {
+            lines[lines.length - 1] = next;
+        }
+    }
+
+    const top =
+        $("time").getBoundingClientRect().bottom + 80;
+
+    const col = pick();
+
+    g.fillStyle = col;
+
+    const emojiCanvas = document.createElement("canvas");
+
+    emojiCanvas.width = W;
+    emojiCanvas.height = H;
+
+    const q = emojiCanvas.getContext("2d");
+
+    q.font = g.font;
+    q.textAlign = "left";
+    q.fillStyle = "#fff";
+
+    const emojiRegex =
+        /(\p{Extended_Pictographic}|\p{Regional_Indicator})/u;
+
+    lines.forEach((line, i) => {
+        const chars = Array.from(line);
+
+        let at = W / 2 - g.measureText(line).width / 2;
+
+        for (const ch of chars) {
+            const target = emojiRegex.test(ch) ? q : g;
+
+            target.fillText(ch, at, top + i * 52);
+
+            at += g.measureText(ch).width;
+        }
+    });
+
+    const d = g.getImageData(0, 0, W, H).data;
+
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = col;
+
+    for (let y = 0; y < H; y += 4) {
+        for (let px = 0; px < W; px += 4) {
+            if (d[(y * W + px) * 4 + 3] > 128) {
+                g.beginPath();
+                g.arc(px, y, 1.8, 0, 7);
+                g.fill();
+            }
+        }
+    }
+
+    g.drawImage(emojiCanvas, 0, 0);
+
+    art = o;
+
+    parts = [{ age: 0 }];
+}
+
+// ==========================================
+// ROCKETS
+// ==========================================
+
+function launch() {
+    if (!document.hidden) {
+        rockets.push({
+            x: W * (.15 + Math.random() * .7),
+            y: H,
+            ty: H * (.14 + Math.random() * .35)
+        });
+    }
+}
+
+// ==========================================
+// CITY SKYLINE
+// ==========================================
+
+function city() {
+    const w = W / 9;
+
+    for (let i = 0; i < 9; i++) {
+        const h = H * (.07 + (i * 37 % 11) / 100);
+
+        x.fillStyle = "#07041a";
+
+        x.fillRect(i * w, H - h, w + 1, h);
+
+        x.fillStyle = "#ffd36b";
+
+        for (let y = H - h + 10; y < H - 8; y += 18) {
+            for (let a = 7; a < w - 6; a += 14) {
+                if (
+                    Math.sin(i * 9 + y + a +
+                    (Date.now() / 2000 | 0)) > 0
+                ) {
+                    x.fillRect(i * w + a, y, 5, 7);
+                }
+            }
+        }
+    }
+}
+
+// ==========================================
+// DRAW ANIMATION
+// ==========================================
+
+function draw() {
+    x.globalAlpha = 1;
+
+    x.fillStyle = "#120c33";
+    x.fillRect(0, 0, W, H);
+
+    x.fillStyle = "#fff";
+
+    for (const [a, b, s] of stars) {
+        x.fillRect(a * W, b * H, s, s);
+    }
+
+    city();
+
+    rockets = rockets.filter(r => {
+        r.y -= 9;
+
+        x.fillStyle = "#fff1b8";
+        x.fillRect(r.x, r.y, 3, 16);
+
+        if (r.y > r.ty) return true;
+
+        boom(r.x, r.y);
+
+        if (r.msg) words(r.msg);
+
+        return false;
+    });
+
+    sparks = sparks.filter(p => p.a > 0);
+
+    for (const p of sparks) {
+        p.x += p.vx;
+        p.y += p.vy;
+
+        p.vx *= .97;
+        p.vy = p.vy * .97 + .05;
+
+        p.a -= .013;
+
+        x.globalAlpha = Math.max(p.a, 0);
+        x.fillStyle = p.col;
+
+        x.fillRect(p.x, p.y, 3, 3);
+    }
+
+    parts = parts.filter(p => p.age < 320);
+
+    for (const p of parts) {
+        p.age++;
+
+        x.globalAlpha =
+            p.age < 230 ? 1 : (320 - p.age) / 90;
+
+        if (art) x.drawImage(art, 0, 0);
+    }
+
+    x.globalAlpha = 1;
+
+    requestAnimationFrame(draw);
+}
+
+draw();
+
+// ==========================================
+// COUNTDOWN
+// ==========================================
+
+function tick() {
+    const remaining = Math.floor(
+        (TARGET - Date.now()) / 1000
+    );
+
+    if (remaining > 0) {
+        const values = [
+            [Math.floor(remaining / 86400), "days"],
+            [Math.floor(remaining / 3600) % 24, "hours"],
+            [Math.floor(remaining / 60) % 60, "min"],
+            [remaining % 60, "sec"]
+        ];
+
+        $("time").innerHTML = values.map(
+            ([n, label]) =>
+                `<div><b>${n}</b>${label}</div>`
+        ).join("");
+
+    } else {
+        $("time").innerHTML =
+            '<strong class="glass">Happy New Year!</strong>';
+
+        if (started && !celebrationStarted) {
+            startCelebration();
+        }
+    }
+}
+
+tick();
+setInterval(tick, 1000);
+
+// ==========================================
+// MESSAGE SEQUENCE
+// ==========================================
+
+function showNextMessage() {
+    if (messageIndex < messages.length) {
+        const message = messages[messageIndex++];
+
+        rockets.push({
+            x: W / 2,
+            y: H,
+            ty: $("time").getBoundingClientRect().bottom + 80,
+            msg: message
+        });
+
+        return;
+    }
+
+    // All wishes finished.
+    clearInterval(messageTimer);
+
+    // Show signature only once.
+    setTimeout(() => {
+        $("signature").classList.add("show");
+    }, 1500);
+}
+
+function startMessages() {
+    messages = [
+        "Happy New Year! 🎉",
+        SECRET,
+        ...MESSAGES
+    ];
+
+    messageIndex = 0;
+
+    showNextMessage();
+
+    messageTimer = setInterval(() => {
+        if (!document.hidden) {
+            showNextMessage();
+        }
+    }, 7000);
+}
+
+// ==========================================
+// MIDNIGHT CELEBRATION
+// ==========================================
+
+function startCelebration() {
+    if (celebrationStarted) return;
+
+    celebrationStarted = true;
+
+    // Initial fireworks.
+    for (let i = 0; i < 30; i++) {
+        setTimeout(() => {
+            boom(
+                W * (.1 + Math.random() * .8),
+                H * (.15 + Math.random() * .55)
+            );
+        }, i * 200);
+    }
+
+    // Automatic fireworks.
+    setInterval(() => {
+        if (!document.hidden) launch();
+    }, 900);
+
+    // Start wishes after the midnight animation.
+    setTimeout(() => {
+        startMessages();
+    }, 2000);
+}
+
+// ==========================================
+// GIFT OPENING
+// ==========================================
+
+$("gift").onclick = () => {
+    unlock();
+
+    $("gift").hidden = true;
+
+    started = true;
+
+    if (Date.now() >= TARGET) {
+        startCelebration();
+    }
+};
+
+// ==========================================
+// VISIBILITY
+// ==========================================
+
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && Date.now() >= TARGET &&
+        started && !celebrationStarted) {
+        startCelebration();
+    }
+});
+
+</script>
+
+</body>
+</html>
